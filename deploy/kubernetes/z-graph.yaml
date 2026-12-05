@@ -158,61 +158,12 @@ spec:
       targetPort: http
 
 ---
-# ===== 前端 Deployment + ClusterIP Service =====
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: z-graph-frontend
-  namespace: z-graph
-  labels:
-    app.kubernetes.io/name: z-graph-frontend
-    app.kubernetes.io/part-of: z-graph
-spec:
-  replicas: 2
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: z-graph-frontend
-  template:
-    metadata:
-      labels:
-        app.kubernetes.io/name: z-graph-frontend
-        app.kubernetes.io/part-of: z-graph
-    spec:
-      containers:
-        - name: z-graph-frontend
-          image: ghcr.io/z-opc-foundation/z-graph-frontend:latest
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: http
-              containerPort: 80
-          env:
-            - name: Z_GRAPH_API_UPSTREAM
-              value: z-graph-server:8090
-            # ⚠ 已知缺口（TASK-20261023-014 记录，未在本次改动里修）：
-            #   后端控制面现在 fail-closed ⇒ 除 /health 外全部要 Bearer token；
-            #   而 nginx 代理（deploy/nginx/frontend.conf）**不转发 Authorization 头**
-            #   ⇒ 控制台页面上的 API 调用会 401。
-            #   修法二选一（都需要给本容器挂同一个 Secret）：
-            #     ① frontend.conf 的 location /api/ 里加
-            #        `proxy_set_header Authorization "Bearer ${Z_GRAPH_API_TOKEN}";`
-            #        （该文件是 nginx 官方模板，envsubst 会替换占位符）
-            #     ② 或让前端自己带 token 调控制面。
-            #   ⚠ 本次**不代拍**：它与「biz-graph 快照」链路无关（快照直连 8090，不经前端）。
-          readinessProbe:
-            httpGet:
-              path: /healthz
-              port: http
-            initialDelaySeconds: 5
-            periodSeconds: 15
-          resources:
-            requests:
-              cpu: 50m
-              memory: 64Mi
-            limits:
-              cpu: 200m
-              memory: 256Mi
-
----
+# ===== 前端 = 平台统一 nginx（z-web-nginx）=====
+# 2026-12-05：前端不再有自己的 Deployment —— 全平台静态资源只由 z-opc 命名空间的
+# z-web-nginx 出（见 z-opc 仓 deploy/z-web/）。本仓只保留一个 Service 别名，
+# 让集群内既有用法（http://z-graph-frontend.z-graph.svc.cluster.local/）不用改。
+#
+# ⚠ Service 的 type 不可变：ClusterIP → ExternalName 必须删了重建（切流时做过一次）。
 apiVersion: v1
 kind: Service
 metadata:
@@ -221,12 +172,12 @@ metadata:
   labels:
     app.kubernetes.io/name: z-graph-frontend
 spec:
-  selector:
-    app.kubernetes.io/name: z-graph-frontend
+  type: ExternalName
+  externalName: z-web-nginx.z-opc.svc.cluster.local
   ports:
     - name: http
       port: 80
-      targetPort: http
+      targetPort: 80
 
 ---
 # ===== Ingress(可选):把 / 暴露到外部域名 =====
