@@ -1,5 +1,6 @@
 package com.zifang.z.graph.core.storage;
 
+import com.zifang.util.core.lang.primitive.Bytes;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
@@ -13,6 +14,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Git 式 commit object：规范化字节的整体 SHA-256 即 commit id，文件名即 id，
@@ -202,10 +204,7 @@ public final class CommitObjectStore {
     }
 
     private static String toHex(byte[] hash) {
-        StringBuilder result = new StringBuilder(hash.length * 2);
-        for (byte item : hash) {
-            result.append(String.format("%02x", item));
-        }
-        return result.substring(0, 40);
+        Objects.requireNonNull(hash, "hash");
+        return Bytes.toHex(hash).substring(0, 40);
     }
 }
