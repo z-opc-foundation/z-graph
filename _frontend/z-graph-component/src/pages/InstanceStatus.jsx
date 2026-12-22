@@ -231,8 +231,7 @@ export default function InstanceStatus() {
                             ...DEFAULT_PAGINATION,
                             size: 'small',
                             pageSize: 20,
-                            showTotal: (t) => `环形缓冲 ${logs.total ?? 0} 条 / 容量 ${logs.bufferSize ?? '-'}，本页 ${t} 条`
-                        }}
+                            showTotal: (t) => `环形缓冲 ${logs.total ?? 0} 条 / 容量 ${logs.bufferSize ?? '-'}，本页 ${t} 条`, showSizeChanger: true }}
                         cardProps={{variant: 'borderless', styles: {body: {padding: 0}}}}/>
                 )}
             </Card>

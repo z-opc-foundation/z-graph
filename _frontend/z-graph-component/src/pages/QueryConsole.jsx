@@ -229,7 +229,7 @@ export default function QueryConsole() {
                         emptyDescription={rows === null
                             ? '点「执行」或「执行计划」。这里没有预置示例数据。'
                             : '查询成功执行、上游确实给了空数组（空图或未命中）。'}
-                        pagination={{...DEFAULT_PAGINATION, size: 'small', pageSize: 20}}
+                        pagination={{...DEFAULT_PAGINATION, size: 'small', pageSize: 20, showSizeChanger: true}}
                         cardProps={{variant: 'borderless', styles: {body: {padding: 0}}}}/>
                 )}
             </Card>
