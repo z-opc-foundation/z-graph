@@ -59,6 +59,8 @@ WORKDIR /workspace
 COPY z-graph-console/package.json z-graph-console/package-lock.json* ./z-graph-console/
 WORKDIR /workspace/z-graph-console
 RUN npm install --no-audit --no-fund
+# vite.config.js 引用 ../build-tools/safe-vite-plugin.mjs ⇒ build-tools 必须同层复制
+COPY build-tools /workspace/build-tools
 COPY z-graph-console ./
 RUN npm run build
 
@@ -96,7 +98,7 @@ RUN printf 'user www-data;\nworker_processes auto;\npid /run/nginx.pid;\nevents 
 RUN printf 'upstream z_graph_api {\n    server 127.0.0.1:8090;\n    keepalive 16;\n}\nserver {\n    listen 3000;\n    server_name _;\n    root /usr/share/nginx/html;\n    index index.html;\n    location / { try_files $uri $uri/ /index.html; add_header Cache-Control no-cache; }\n    location /api/ { proxy_pass http://z_graph_api/; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_http_version 1.1; proxy_set_header Connection ""; proxy_read_timeout 60s; }\n    location = /healthz { access_log off; return 200 "ok\\n"; }\n}\n' > /etc/nginx/conf.d/default.conf
 
 # 入口脚本
-COPY deploy/docker/all-in-one-entrypoint.sh /usr/local/bin/all-in-one-entrypoint.sh
+COPY _doc/003_script/all-in-one-entrypoint.sh /usr/local/bin/all-in-one-entrypoint.sh
 RUN chmod +x /usr/local/bin/all-in-one-entrypoint.sh
 
 # all-in-one 单机部署以 root 运行(nginx 需要 master 进程为 root)

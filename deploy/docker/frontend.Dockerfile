@@ -13,6 +13,8 @@ WORKDIR /workspace/z-graph-console
 RUN npm install --no-audit --no-fund
 
 # 复制源代码并构建
+# vite.config.js 引用 ../build-tools/safe-vite-plugin.mjs ⇒ build-tools 必须同层复制
+COPY build-tools /workspace/build-tools
 COPY z-graph-console ./
 RUN npm run build
 
