@@ -16,6 +16,29 @@ COPY z-graph-core/pom.xml            /workspace/z-graph-core/pom.xml
 COPY z-graph-bolt-server/pom.xml     /workspace/z-graph-bolt-server/pom.xml
 COPY z-graph-spring-boot-starter/pom.xml /workspace/z-graph-spring-boot-starter/pom.xml
 
+# 内部制品(z-boot-parent 1.2.6 / z-util 1.2.16·1.2.17·1.2.19 / z-meta 1.0.2 / z-ext 1.2.6 /
+# z-ctc 1.0.10)未发 Maven Central, 且 Central 上的同名 z-boot-parent 1.2.6 是旧内容(z-util 1.2.12)
+# ⇒ 先按固定提交从 GitHub 源码装进本地仓库(与 .github/workflows/java-tests.yml 同一套引导).
+RUN set -eu; \
+    mkdir -p /tmp/bootstrap; \
+    fetch() { mkdir -p "/tmp/bootstrap/$1"; curl -fsSL "https://codeload.github.com/z-opc-foundation/$2/tar.gz/$3" | tar xz --strip-components=1 -C "/tmp/bootstrap/$1"; }; \
+    fetch z-boot z-boot 68bb2581babafde9f5f514f208adcd847c038eab; \
+    fetch z-util-1.2.16 z-util a37091d435f4e977159b473857c0e126944479be; \
+    fetch z-util-1.2.17 z-util 20ddd45844c05f10b4b33db88d9ff958a0e4e03f; \
+    fetch z-util-1.2.19 z-util 6b1d7b6d3cb63ef108c3ce1390e83aa5cdf7fe28; \
+    fetch z-meta z-meta 0816e51546e7b8845a46ab240a042b21cf3ebfb7; \
+    fetch z-ext z-ext ebd6b74b7857026081b02951202b1e3c01def3fe; \
+    fetch z-ctc z-ctc 2915931b78b33323005db49e698694a91b1a4bcd; \
+    mvn -B -ntp -DskipTests -f /tmp/bootstrap/z-boot/z-boot-parent/pom.xml install; \
+    mvn -B -ntp -DskipTests -f /tmp/bootstrap/z-util-1.2.16/pom.xml install; \
+    mvn -B -ntp -DskipTests -f /tmp/bootstrap/z-util-1.2.17/pom.xml install; \
+    mvn -B -ntp -DskipTests -f /tmp/bootstrap/z-util-1.2.19/pom.xml install; \
+    mvn -B -ntp -DskipTests -f /tmp/bootstrap/z-meta/pom.xml -pl z-meta-api,z-meta-openapi,z-meta-starter -am install; \
+    mvn -B -ntp -DskipTests -f /tmp/bootstrap/z-ext/pom.xml -pl z-ext-core,z-ext-spring-boot-starter -am install; \
+    mvn -B -ntp -DskipTests -f /tmp/bootstrap/z-ctc/pom.xml -pl z-ctc-common,z-ctc-asset-starter -am install; \
+    mvn -B -ntp -DskipTests -Dz-meta.version=1.0.2 -f /tmp/bootstrap/z-boot/z-boot-starter/pom.xml -pl z-boot-datasource-starter,z-boot-web-starter -am install; \
+    rm -rf /tmp/bootstrap
+
 # 安装 parent POM 到本地仓库,让后续步骤能找到父依赖
 RUN mvn -B -ntp -f /workspace/pom.xml -N install -DskipTests
 

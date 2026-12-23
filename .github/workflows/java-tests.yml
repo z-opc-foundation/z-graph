@@ -14,16 +14,84 @@ jobs:
   test:
     name: Maven test
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      # 内部制品(z-boot-parent 1.2.6 / z-util 1.2.16·1.2.17·1.2.19 / z-meta 1.0.2 /
+      # z-ext 1.2.6 / z-ctc 1.0.10)未发 Maven Central, 且 Central 上的同名 z-boot-parent
+      # 1.2.6 是旧内容(z-util 1.2.12) ⇒ 先按固定提交从源码装进本地仓库再构建.
+      - name: Checkout dependency sources (pinned commits)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-boot
+          ref: 68bb2581babafde9f5f514f208adcd847c038eab
+          path: .bootstrap/z-boot
+
+      - name: Checkout z-util (1.2.16)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-util
+          ref: a37091d435f4e977159b473857c0e126944479be
+          path: .bootstrap/z-util-1.2.16
+
+      - name: Checkout z-util (1.2.17)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-util
+          ref: 20ddd45844c05f10b4b33db88d9ff958a0e4e03f
+          path: .bootstrap/z-util-1.2.17
+
+      - name: Checkout z-util (1.2.19)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-util
+          ref: 6b1d7b6d3cb63ef108c3ce1390e83aa5cdf7fe28
+          path: .bootstrap/z-util-1.2.19
+
+      - name: Checkout z-meta (1.0.2)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-meta
+          ref: 0816e51546e7b8845a46ab240a042b21cf3ebfb7
+          path: .bootstrap/z-meta
+
+      - name: Checkout z-ext (1.2.6)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-ext
+          ref: ebd6b74b7857026081b02951202b1e3c01def3fe
+          path: .bootstrap/z-ext
+
+      - name: Checkout z-ctc (1.0.10)
+        uses: actions/checkout@v4
+        with:
+          repository: z-opc-foundation/z-ctc
+          ref: 2915931b78b33323005db49e698694a91b1a4bcd
+          path: .bootstrap/z-ctc
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
+
+      - name: Install unreleased internal artifacts
+        run: |
+          set -e
+          mvn -B -ntp -DskipTests -f .bootstrap/z-boot/z-boot-parent/pom.xml install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-util-1.2.16/pom.xml install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-util-1.2.17/pom.xml install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-util-1.2.19/pom.xml install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-meta/pom.xml -pl z-meta-api,z-meta-openapi,z-meta-starter -am install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-ext/pom.xml -pl z-ext-core,z-ext-spring-boot-starter -am install
+          mvn -B -ntp -DskipTests -f .bootstrap/z-ctc/pom.xml -pl z-ctc-common,z-ctc-asset-starter -am install
+          mvn -B -ntp -DskipTests -Dz-meta.version=1.0.2 -f .bootstrap/z-boot/z-boot-starter/pom.xml -pl z-boot-datasource-starter,z-boot-web-starter -am install
+
       - name: Maven test
         run: mvn -B -ntp verify
+
       - name: Upload test reports
         if: always()
         uses: actions/upload-artifact@v4
